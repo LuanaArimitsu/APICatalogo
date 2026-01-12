@@ -1,0 +1,160 @@
+﻿using APICatalogo.DTOs;
+using APICatalogo.DTOs.Mappings;
+using APICatalogo.Filters;
+using APICatalogo.Models;
+using APICatalogo.Pagination;
+using APICatalogo.Repositories;
+using Microsoft.AspNetCore.Mvc;
+using X.PagedList;
+
+namespace APICatalogo.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CategoriasController : ControllerBase
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILogger<CategoriasController> _logger;
+
+        public CategoriasController(IUnitOfWork unitOfWork, ILogger<CategoriasController> logger)
+        {
+            _unitOfWork = unitOfWork;
+            _logger = logger;
+        }
+
+        [HttpGet]
+        [ServiceFilter(typeof(ApiLoggingFilter))]
+        public async Task<ActionResult<IEnumerable<CategoriaDTO>>> Get()
+        {
+            var categorias = await _unitOfWork.CategoriaRepository.GetAll();
+
+            if (categorias is null)
+            {
+                return NotFound("Nenhuma categoria encontrada.");
+            }
+            var categoriasDto = categorias.ToCategoriaDTOList();
+
+            return Ok(categoriasDto);
+        }
+
+        [HttpGet("pagination")]
+        public async Task<ActionResult<IEnumerable<CategoriaDTO>>> GetPaginado([FromQuery] CategoriasParameters categoriasParameters)
+        {
+            var categorias = await _unitOfWork.CategoriaRepository.GetCategoriasAsync(categoriasParameters);
+
+            return ObterCategorias(categorias);
+        }
+
+        [HttpGet("filter/nome/pagination")]
+        public async Task <ActionResult<IEnumerable<CategoriaDTO>>> GetCategoriasFiltradas([FromQuery] CategoriasFiltroNome categoriasFiltroNome)
+        {
+            var categoriasFiltradas = await _unitOfWork.CategoriaRepository.GetCategoriasFiltroNomeAsync(categoriasFiltroNome);
+
+            return ObterCategorias(categoriasFiltradas);
+        }
+
+        private ActionResult<IEnumerable<CategoriaDTO>> ObterCategorias(IPagedList<Categoria> categorias)
+        {
+            var metadata = new
+            {
+                categorias.Count,
+                categorias.PageSize,
+                categorias.PageCount,
+                categorias.TotalItemCount,
+                categorias.HasNextPage,
+                categorias.HasPreviousPage
+            };
+            Response.Headers.Add("X-Pagination", System.Text.Json.JsonSerializer.Serialize(metadata));
+            var categoriasDto = categorias.ToCategoriaDTOList();
+            return Ok(categoriasDto);
+        }
+
+        [HttpGet]
+        [Route("{id:int:min(1)}", Name = "ObterCategoria")]
+        public async Task<ActionResult<CategoriaDTO>> Get(int id)
+        {
+            var categoria = await _unitOfWork.CategoriaRepository.Get(c => c.CategoriaId == id);
+
+            if (categoria is null)
+            {
+                return NotFound($"Categoria com o id {id} não encontrada...");
+            }
+
+            var categoriaDto = categoria.ToCategoriaDTO();
+
+            return Ok (categoriaDto);
+        }
+
+        [HttpPost]
+        public ActionResult<CategoriaDTO> Post(CategoriaDTO categoriaDto)
+        {
+            if (categoriaDto is null)
+            {
+                _logger.LogWarning($"Dados inválidos");
+                return BadRequest("Dados inválidos");
+            }
+
+            var categoria = categoriaDto.ToCategoria();
+
+            var categoriaCriada = _unitOfWork.CategoriaRepository.Create(categoria);
+            _unitOfWork.Commit();
+
+            var novaCategoriaDto = categoriaCriada.ToCategoriaDTO();
+
+            return new CreatedAtRouteResult("ObterCategoria", new { id = novaCategoriaDto.CategoriaId }, novaCategoriaDto);
+        }
+
+        //[HttpGet("Produtos")]
+        //public ActionResult<IEnumerable<Categoria>> GetCategoriasComProdutos()
+        //{
+        //    var categorias = _context.Categorias
+        //        .Include(p => p.Produtos)
+        //        .AsNoTracking()
+        //        .ToList();
+
+        //    if (categorias is null || categorias.Count == 0)
+        //    {
+        //        return NotFound("Nenhuma categoria encontrada.");
+        //    }
+
+        //    return categorias;
+        //}
+
+        [HttpPut("{id:int}")]
+        public ActionResult<CategoriaDTO> Put(int id, CategoriaDTO categoriaDto)
+        {
+            if (id != categoriaDto.CategoriaId)
+            {
+                _logger.LogWarning($"Dados inválidos");
+                return BadRequest();
+            }
+
+            var categoria = categoriaDto.ToCategoria();
+
+            var cateogriaAtualizada = _unitOfWork.CategoriaRepository.Update(categoria);
+            _unitOfWork.Commit();
+
+            var categoriaAtualizadaDto = cateogriaAtualizada.ToCategoriaDTO();
+
+            return Ok(categoriaAtualizadaDto);
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult<CategoriaDTO>> Delete(int id)
+        {
+            var categoria = await _unitOfWork.CategoriaRepository.Get(c => c.CategoriaId == id);
+
+            if (categoria is null)
+            {
+                return NotFound("Categoria não encontrada...");
+            }
+
+            var categoriaExcluida = _unitOfWork.CategoriaRepository.Delete(categoria);
+            _unitOfWork.Commit();
+
+            var categoriaExcluidaDto = categoriaExcluida.ToCategoriaDTO();
+
+            return Ok(categoriaExcluidaDto);
+        }
+    }
+}
