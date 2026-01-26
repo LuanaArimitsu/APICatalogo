@@ -49,7 +49,7 @@ namespace APICatalogo.Repositories
         // essa abordagem acima é conhecida como: Lazy Loading significa que a instância do repositório só é criada quando é realmente necessária
 
         // O objetivo do método Commit é salvar todas as alterações feitas no contexto do banco de dados
-        public async Task Commit()
+        public async Task CommitAsync()
         {
            await _context.SaveChangesAsync(); //persiste as alterações no banco de dados
         }

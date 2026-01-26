@@ -13,12 +13,17 @@ namespace APICatalogo.Repositories
             _context = context;
         }
 
-        public async Task IQueryable<T> GetAll()
+        public async Task<IEnumerable<T>> GetAllAsync()
         {
            return await _context.Set<T>().AsNoTracking().ToListAsync();
         }
 
-        public async Task <T?> Get(Expression<Func<T, bool>> predicate)
+        public IQueryable<T> GetAllQueryableAsync()
+        {
+            return _context.Set<T>().AsNoTracking();
+        }
+
+        public async Task <T?> GetAsync(Expression<Func<T, bool>> predicate)
         {
             return await _context.Set<T>().FirstOrDefaultAsync(predicate);
         }

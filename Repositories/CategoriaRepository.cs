@@ -3,6 +3,7 @@ using APICatalogo.Models;
 using APICatalogo.Pagination;
 using X.PagedList;
 using X.PagedList.EF;
+using X.PagedList.Extensions;
 
 namespace APICatalogo.Repositories
 {
@@ -15,31 +16,35 @@ namespace APICatalogo.Repositories
 
         public async Task<IPagedList<Categoria>> GetCategoriasAsync(CategoriasParameters categoriasParameters)
         {
-            var categorias = await GetAll();
+            var query = GetAllQueryableAsync().OrderBy(p => p.CategoriaId);
 
-            var categoriasOrdenadas = categorias.OrderBy(p => p.CategoriaId).AsQueryable();
-
-            var resultado = await categoriasOrdenadas.ToPagedListAsync(
-                categoriasParameters.PageNumber, 
+            return await query.ToPagedListAsync(
+                categoriasParameters.PageNumber,
                 categoriasParameters.PageSize
             );
-            return resultado;
         }
 
-        public async Task <IPagedList<Categoria>> GetCategoriasFiltroNomeAsync(CategoriasFiltroNome categoriasFiltroNome)
+        public async Task<IPagedList<Categoria>> GetCategoriasFiltroNomeAsync(CategoriasFiltroNome categoriasFiltroNome)
         {
-            var categorias = await GetAll();
+            var query = GetAllQueryableAsync();
 
             if (!string.IsNullOrEmpty(categoriasFiltroNome.Nome))
             {
-                categorias = categorias.Where(c => c.Nome!.Contains(categoriasFiltroNome.Nome));
+                query = query.Where(c => c.Nome!.Contains(categoriasFiltroNome.Nome));
             }
 
-            var categoriasPaginadas = await categorias.AsQueryable().ToPagedListAsync(
+            //var categoriasPaginadas = Pagination.PagedList<Categoria>.ToPagedList(
+            //    categorias.AsQueryable(),
+            //    categoriasFiltroNome.PageNumber,
+            //    categoriasFiltroNome.PageSize
+            //);
+
+            var categoriasFiltradas = await query.AsQueryable().ToPagedListAsync(
                 categoriasFiltroNome.PageNumber,
                 categoriasFiltroNome.PageSize
             );
-            return categoriasPaginadas;
+
+            return categoriasFiltradas;
         }
     }
 }

@@ -70,9 +70,9 @@ namespace APICatalogo.Controllers
         }
 
         [HttpGet]
-        public ActionResult<IEnumerable<ProdutoDTO>> Get()
+        public async Task<ActionResult<IEnumerable<ProdutoDTO>>> GetAsync()
         {
-            var produtos = _unitOfWork.ProdutoRepository.GetAll();
+            var produtos = await _unitOfWork.ProdutoRepository.GetAllAsync();
 
             if (produtos is null)
             {
@@ -84,10 +84,10 @@ namespace APICatalogo.Controllers
             return Ok(produtosDto);
         }
 
-        [HttpGet("{id:int:min(1)}", Name = "ObterProduto")]
-        public ActionResult<ProdutoDTO> Get(int id)
+        [HttpGet("{id:int}", Name = "ObterProduto")]
+        public async Task<ActionResult<ProdutoDTO>> Get(int id)
         {
-            var produto = _unitOfWork.ProdutoRepository.Get(p => p.ProdutoId == id);
+            var produto = _unitOfWork.ProdutoRepository.GetAsync(p => p.ProdutoId == id);
 
             if (produto is null)
             {
@@ -95,12 +95,11 @@ namespace APICatalogo.Controllers
             }
 
             var produtoDto = _mapper.Map<ProdutoDTO>(produto);
-
             return Ok(produtoDto);
         }
 
         [HttpPost]
-        public ActionResult<ProdutoDTO> Post(ProdutoDTO produtoDto)
+        public async Task<ActionResult<ProdutoDTO>> Post(ProdutoDTO produtoDto)
         {
             if (produtoDto is null)
                 return BadRequest();
@@ -108,7 +107,7 @@ namespace APICatalogo.Controllers
             var produto = _mapper.Map<Produto>(produtoDto);
 
             var novoProduto = _unitOfWork.ProdutoRepository.Create(produto);
-            _unitOfWork.Commit();
+            await _unitOfWork.CommitAsync();
 
             var novoProdutoDto = _mapper.Map<ProdutoDTO>(novoProduto);
 
@@ -121,7 +120,7 @@ namespace APICatalogo.Controllers
             if (produtoDto is null || id <=0)
                 return BadRequest();
 
-            var produto = await _unitOfWork.ProdutoRepository.Get(p => p.ProdutoId == id);
+            var produto = await _unitOfWork.ProdutoRepository.GetAsync(p => p.ProdutoId == id);
             if (produto is null)
                 return NotFound($"Produto com o id {id} não encontrado...");
 
@@ -130,12 +129,12 @@ namespace APICatalogo.Controllers
             _mapper.Map(produtoUpdateRequest, produto);
 
             _unitOfWork.ProdutoRepository.Update(produto);
-            _unitOfWork.Commit();
+            await _unitOfWork.CommitAsync();
             return Ok(_mapper.Map<ProdutoDTOUpdateResponse>(produto));
         }
 
         [HttpPut("{id:int:min(1)}")]
-        public ActionResult<ProdutoDTO> Put(int id, ProdutoDTO produtoDto)
+        public async Task<ActionResult<ProdutoDTO>> Put(int id, ProdutoDTO produtoDto)
         {
             if (id != produtoDto.ProdutoId)
                 return BadRequest();
@@ -143,7 +142,7 @@ namespace APICatalogo.Controllers
             var produto = _mapper.Map<Produto>(produtoDto);
 
             var produtoAtualizado = _unitOfWork.ProdutoRepository.Update(produto);
-            _unitOfWork.Commit();
+            await _unitOfWork.CommitAsync();
 
             var produtoAtualizadoDto = _mapper.Map<ProdutoDTO>(produtoAtualizado);
 
@@ -153,7 +152,7 @@ namespace APICatalogo.Controllers
         [HttpDelete("{id:int:min(1)}")]
         public async Task<ActionResult<ProdutoDTO>> Delete(int id)
         {
-            var produto = await _unitOfWork.ProdutoRepository.Get(p => p.ProdutoId == id);
+            var produto = await _unitOfWork.ProdutoRepository.GetAsync(p => p.ProdutoId == id);
 
             if (produto is null)
             {
@@ -161,7 +160,7 @@ namespace APICatalogo.Controllers
             }
 
             var produtoExcluido = _unitOfWork.ProdutoRepository.Delete(produto);
-            _unitOfWork.Commit();
+            await _unitOfWork.CommitAsync();
 
             var produtoExcluidoDto = _mapper.Map<ProdutoDTO>(produtoExcluido);
 
