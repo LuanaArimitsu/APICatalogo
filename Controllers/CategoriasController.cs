@@ -25,7 +25,6 @@ namespace APICatalogo.Controllers
 
         [HttpGet]
         [Authorize]
-        [ServiceFilter(typeof(ApiLoggingFilter))]
         public async Task<ActionResult<IEnumerable<CategoriaDTO>>> Get()
         {
             var categorias = await _unitOfWork.CategoriaRepository.GetAllAsync();
